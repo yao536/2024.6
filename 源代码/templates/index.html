@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>钓鱼网站检测系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-card.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .result-icon {
+            font-size: 3em;
+            margin-right: 20px;
+        }
+
+        .result-info h2 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .result-info p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .risk-level {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .risk-high {
+            background: #ff4757;
+            color: white;
+        }
+
+        .risk-medium {
+            background: #ffa502;
+            color: white;
+        }
+
+        .risk-low {
+            background: #2ed573;
+            color: white;
+        }
+
+        .probability-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .probability-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2ed573 0%, #ffa502 50%, #ff4757 100%);
+            transition: width 0.5s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .risk-factors {
+            margin-top: 30px;
+        }
+
+        .risk-factors h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .risk-factors ul {
+            list-style: none;
+        }
+
+        .risk-factors li {
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .feature-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .feature-item strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .feature-item span {
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ 钓鱼网站检测系统</h1>
+            <p>基于机器学习的智能钓鱼网站识别工具</p>
+        </div>
+
+        <div class="main-card">
+            <div class="input-group">
+                <label for="url-input">请输入要检测的网站URL：</label>
+                <input type="text" id="url-input" placeholder="例如: https://www.example.com" />
+            </div>
+            <button class="btn" onclick="detectPhishing()">开始检测</button>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在分析网站特征，请稍候...</p>
+            </div>
+        </div>
+
+        <div class="result-card" id="result-card">
+            <div class="result-header">
+                <div class="result-icon" id="result-icon">🛡️</div>
+                <div class="result-info">
+                    <h2>
+                        检测结果: <span id="result-text">-</span>
+                        <span class="risk-level" id="risk-level">-</span>
+                    </h2>
+                    <p>URL: <span id="result-url">-</span></p>
+                </div>
+            </div>
+
+            <div class="probability-bar">
+                <div class="probability-fill" id="probability-fill" style="width: 0%">
+                    <span id="probability-text">0%</span>
+                </div>
+            </div>
+
+            <div class="risk-factors">
+                <h3>风险因素分析：</h3>
+                <ul id="risk-factors-list"></ul>
+            </div>
+
+            <div class="risk-factors">
+                <h3>提取的特征：</h3>
+                <div class="features-grid" id="features-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function detectPhishing() {
+            const urlInput = document.getElementById('url-input');
+            const url = urlInput.value.trim();
+            
+            if (!url) {
+                alert('请输入要检测的URL');
+                return;
+            }
+
+            // 显示加载状态
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result-card').classList.remove('show');
+            
+            try {
+                const response = await fetch('/api/detect', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+                
+                // 隐藏加载状态
+                document.getElementById('loading').classList.remove('show');
+                
+                if (data.success) {
+                    displayResult(data);
+                } else {
+                    alert('检测失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                alert('检测失败: ' + error.message);
+            }
+        }
+
+        function displayResult(data) {
+            const resultCard = document.getElementById('result-card');
+            const resultText = document.getElementById('result-text');
+            const resultIcon = document.getElementById('result-icon');
+            const resultUrl = document.getElementById('result-url');
+            const riskLevel = document.getElementById('risk-level');
+            const probabilityFill = document.getElementById('probability-fill');
+            const probabilityText = document.getElementById('probability-text');
+            const riskFactorsList = document.getElementById('risk-factors-list');
+            const featuresGrid = document.getElementById('features-grid');
+
+            // 设置结果
+            resultUrl.textContent = data.url;
+            const isPhishing = data.is_phishing;
+            const probability = (data.probability * 100).toFixed(2);
+            
+            resultText.textContent = isPhishing ? '疑似钓鱼网站' : '正常网站';
+            resultIcon.textContent = isPhishing ? '⚠️' : '✅';
+            
+            // 设置风险等级
+            riskLevel.textContent = data.risk_level;
+            riskLevel.className = 'risk-level ' + 
+                (data.risk_level === '高风险' ? 'risk-high' : 
+                 data.risk_level === '中风险' ? 'risk-medium' : 'risk-low');
+            
+            // 设置概率条
+            probabilityFill.style.width = probability + '%';
+            probabilityText.textContent = probability + '%';
+            
+            // 设置风险因素
+            riskFactorsList.innerHTML = '';
+            data.risk_factors.forEach(factor => {
+                const li = document.createElement('li');
+                li.textContent = factor;
+                riskFactorsList.appendChild(li);
+            });
+            
+            // 设置特征
+            featuresGrid.innerHTML = '';
+            for (const [key, value] of Object.entries(data.features)) {
+                const div = document.createElement('div');
+                div.className = 'feature-item';
+                div.innerHTML = `<strong>${key}</strong><span>${value}</span>`;
+                featuresGrid.appendChild(div);
+            }
+            
+            // 显示结果卡片
+            resultCard.classList.add('show');
+        }
+
+        // 支持回车键检测
+        document.getElementById('url-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                detectPhishing();
+            }
+        });
+    </script>
+</body>
+</html>
+
